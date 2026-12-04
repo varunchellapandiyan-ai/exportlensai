@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run Backend Tests on Save",
+      "trigger": "PostFileSave",
+      "description": "Runs the Vitest backend test suite whenever a backend source file is saved. Surfaces failures immediately in the agent context.",
+      "matcher": "backend/src/.*\\.(js)$",
+      "action": {
+        "type": "command",
+        "command": "cd backend && npm test -- --run 2>&1 | tail -20",
+        "timeout": 60
+      }
+    }
+  ]
+}
