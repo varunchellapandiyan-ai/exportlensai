@@ -122,10 +122,24 @@ export async function generateCompletion(systemPrompt, userPrompt, opts = {}) {
  * @returns {object}
  */
 export function parseJSONResponse(raw) {
-  // Strip markdown code fences if present
   let cleaned = raw.trim();
+
+  // Strip Qwen3 / DeepSeek-style <think>...</think> reasoning blocks
+  cleaned = cleaned.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+
+  // Strip markdown code fences (```json ... ``` or ``` ... ```)
   const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/);
   if (fenceMatch) cleaned = fenceMatch[1].trim();
+
+  // If there is still non-JSON preamble before the first { or [, strip it
+  const firstBrace = cleaned.search(/[{[]/);
+  if (firstBrace > 0) cleaned = cleaned.slice(firstBrace);
+
+  // Similarly strip anything after the last } or ]
+  const lastBrace = Math.max(cleaned.lastIndexOf('}'), cleaned.lastIndexOf(']'));
+  if (lastBrace !== -1 && lastBrace < cleaned.length - 1) {
+    cleaned = cleaned.slice(0, lastBrace + 1);
+  }
 
   try {
     return JSON.parse(cleaned);
