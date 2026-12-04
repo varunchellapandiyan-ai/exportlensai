@@ -6,6 +6,10 @@ import { rateLimiter } from './middleware/rateLimiter.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import healthRouter from './routes/health.js';
 import staticRouter from './routes/static.js';
+import productRouter from './routes/product.js';
+import marketRouter from './routes/market.js';
+import checklistRouter from './routes/checklist.js';
+import outreachRouter from './routes/outreach.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -18,7 +22,6 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173')
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (e.g. curl, Postman, server-to-server)
       if (!origin || allowedOrigins.includes(origin)) {
         callback(null, true);
       } else {
@@ -39,6 +42,10 @@ app.use('/api/', rateLimiter);
 // ── Routes ────────────────────────────────────────────────────────────────────
 app.use('/api', healthRouter);
 app.use('/api/static', staticRouter);
+app.use('/api/product', productRouter);
+app.use('/api/market', marketRouter);
+app.use('/api/checklist', checklistRouter);
+app.use('/api/outreach', outreachRouter);
 
 // ── Catch-all for unmatched routes ────────────────────────────────────────────
 app.use((_req, res) => {
@@ -51,11 +58,13 @@ app.use((_req, res) => {
 // ── Centralised error handler ─────────────────────────────────────────────────
 app.use(errorHandler);
 
-// ── Start server ──────────────────────────────────────────────────────────────
-app.listen(PORT, () => {
-  const aiConfigured = Boolean(process.env.AI_API_KEY);
-  console.log(`ExportLens AI backend listening on http://localhost:${PORT}`);
-  console.log(`AI configured: ${aiConfigured ? 'yes' : 'NO — set AI_API_KEY in .env'}`);
-});
+// ── Start server (only when this file is run directly) ───────────────────────
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(PORT, () => {
+    const aiConfigured = Boolean(process.env.AI_API_KEY);
+    console.log(`ExportLens AI backend listening on http://localhost:${PORT}`);
+    console.log(`AI configured: ${aiConfigured ? 'yes (' + (process.env.AI_MODEL || 'gpt-4o-mini') + ')' : 'NO — set AI_API_KEY in .env'}`);
+  });
+}
 
 export default app;

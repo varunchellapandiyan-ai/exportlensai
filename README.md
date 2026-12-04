@@ -1,174 +1,205 @@
 # ExportLens AI
 
-> AI-powered export readiness assistant for Indian artisans, small manufacturers, and first-time exporters.
+> **From Local Products to Global Markets**
+
+AI-powered export readiness assistant for Indian artisans, small manufacturers, and first-time exporters.
 
 Built for the **Kiroween 2026 Hackathon**.
 
 ---
 
-## Features
+## Problem
 
-| Feature | Description |
+Small Indian businesses — artisans, weavers, food producers, craft manufacturers — have market-ready products but struggle to:
+- Describe their products professionally for international buyers
+- Understand market opportunities in target countries
+- Know what export preparation steps are required
+- Write credible cold-outreach emails to foreign buyers
+
+## Solution
+
+ExportLens AI provides four AI-powered tools in one clean web application:
+
+| Tool | What it does |
 |---|---|
-| 📦 Product Intelligence | Generate professional international product descriptions with HS code hints |
-| 🌍 Global Market Assistant | AI market research brief for a chosen destination country |
-| ✅ Export Readiness Checklist | Step-by-step checklist with official government resource links |
-| ✉️ Buyer Outreach Generator | Personalised cold-outreach email drafts for international buyers |
+| 📦 Product Intelligence | Generates professional international product descriptions, highlights, keywords, and HS code hints |
+| 🌍 Market Assistant | Produces exploratory market research briefs covering opportunities, segments, and challenges |
+| ✅ Export Checklist | Generates step-by-step export preparation checklists with official government resource links |
+| ✉️ Buyer Outreach | Writes personalized cold-outreach emails to international buyers |
 
 ---
 
 ## Architecture
 
 ```
-frontend/   React SPA (Vite + Tailwind CSS)   → port 5173
-backend/    Node.js + Express REST API         → port 3001
+Browser (React SPA, Vite + Tailwind)   port 5173
+         ↕  HTTP/JSON (Vite proxy in dev)
+Node.js / Express REST API              port 3001
+         ↕  HTTPS
+AI Provider (OpenAI-compatible)
 ```
 
-The frontend never holds an API key. All AI calls are made from the backend. The Vite dev proxy routes `/api/*` requests from the browser to `http://localhost:3001` during development.
+The API key **never leaves the backend**. All AI calls are proxied through Express.
+
+---
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, Vite 8, Tailwind CSS 4, React Router 7 |
+| Backend | Node.js 18+, Express 5, Joi, express-rate-limit |
+| AI | OpenAI-compatible chat completions (OpenAI, Ollama, Groq, Together AI) |
+| Testing | Vitest + Supertest |
 
 ---
 
 ## Prerequisites
 
-| Requirement | Minimum version |
-|---|---|
-| Node.js | 18.x |
-| npm | 9.x |
-| Git | any recent version |
-
-No paid services are required for the base application to run. AI generation features additionally require an OpenAI-compatible API key.
+- Node.js 18 or higher
+- npm 9 or higher
+- An AI provider (OpenAI key, local Ollama, or free Groq account)
 
 ---
 
-## Local Setup
-
-### 1 · Clone the repository
+## Installation
 
 ```bash
+# 1. Clone
 git clone <repo-url> exportlensai
 cd exportlensai
+
+# 2. Install backend dependencies
+cd backend && npm install
+
+# 3. Install frontend dependencies
+cd ../frontend && npm install
 ```
 
-### 2 · Configure the backend
+---
+
+## Configuration
+
+### Backend
 
 ```bash
 cd backend
 cp .env.example .env
+# Edit .env and set your AI provider details
 ```
 
-Open `backend/.env` and set at minimum:
-
-```
-AI_API_KEY=sk-...        # Your OpenAI API key (or compatible provider key)
-AI_MODEL=gpt-4o-mini     # Recommended default
+**Minimum required for AI features:**
+```env
+AI_API_KEY=your-api-key-here
 ```
 
-Leave `AI_API_KEY` blank to run in **unconfigured mode** — the server starts and all static endpoints work, but AI generation returns a 503 until a key is added.
-
-### 3 · Configure the frontend
+### Frontend
 
 ```bash
-cd ../frontend
+cd frontend
 cp .env.example .env
-```
-
-Leave `VITE_API_BASE_URL` blank for local development. The Vite proxy handles routing.
-
-### 4 · Install dependencies
-
-From the project root:
-
-```bash
-# Backend
-cd backend && npm install
-
-# Frontend
-cd ../frontend && npm install
+# Leave VITE_API_BASE_URL blank for local development
 ```
 
 ---
 
 ## Running the Application
 
-Open **two terminal windows** (or tabs).
+Open **two separate terminal windows**:
 
-**Terminal 1 — Backend**
-
+**Terminal 1 — Backend (port 3001)**
 ```bash
 cd backend
 npm run dev
 ```
 
-Expected output:
-```
-ExportLens AI backend listening on http://localhost:3001
-AI configured: NO — set AI_API_KEY in .env
-```
-
-**Terminal 2 — Frontend**
-
+**Terminal 2 — Frontend (port 5173)**
 ```bash
 cd frontend
 npm run dev
 ```
 
-Expected output:
-```
-  VITE v6.x.x  ready in Xms
-  ➜  Local:   http://localhost:5173/
-```
-
-Open `http://localhost:5173` in your browser.
+Then open **http://localhost:5173** in your browser.
 
 ---
 
-## Verify the Backend is Healthy
+## AI Provider Options
 
-```bash
-curl http://localhost:3001/api/health
+| Provider | Cost | Setup |
+|---|---|---|
+| **OpenAI** | Paid | `AI_API_KEY=sk-...` |
+| **Ollama** (local) | Free | Install Ollama, set `AI_BASE_URL=http://127.0.0.1:11434/v1`, `AI_API_KEY=ollama`, `AI_MODEL=qwen2.5` |
+| **Groq** | Free tier | `AI_BASE_URL=https://api.groq.com/openai/v1`, `AI_API_KEY=gsk_...`, `AI_MODEL=llama-3.1-8b-instant` |
+| **Together AI** | Paid/Free tier | `AI_BASE_URL=https://api.together.xyz/v1` |
+
+The application runs in **unconfigured mode** without an API key — all static endpoints work, but AI generation returns a clear error message.
+
+---
+
+## API Endpoints
+
+### Static & Health
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Backend status and AI configuration state |
+| GET | `/api/static/countries` | Supported destination countries |
+| GET | `/api/static/categories` | Supported product categories |
+
+### AI Generation (POST, JSON body)
+
+| Method | Endpoint | Required fields |
+|---|---|---|
+| POST | `/api/product/analyze` | `name`, `category`, `description`, `materials`, `targetCountry` |
+| POST | `/api/market/analyze` | `productName`, `productCategory`, `targetCountry` (ISO-2 code) |
+| POST | `/api/checklist/generate` | `productCategory`, `destinationCountry` (ISO-2 code) |
+| POST | `/api/outreach/generate` | `productName`, `productDescription`, `targetCountry` (ISO-2 code) |
+
+**Success response:**
+```json
+{ "success": true, "data": { ... } }
 ```
 
-Expected response (before API key is set):
+**Error response:**
 ```json
-{ "success": true, "data": { "status": "ok", "configured": false, "model": null } }
-```
-
-After setting `AI_API_KEY`:
-```json
-{ "success": true, "data": { "status": "ok", "configured": true, "model": "gpt-4o-mini" } }
+{ "success": false, "error": { "code": "VALIDATION_ERROR", "message": "..." } }
 ```
 
 ---
 
-## Running Tests
+## Testing
 
 ```bash
 cd backend
 npm test
 ```
 
+Tests cover: health/static endpoints, all 4 feature routes, validation errors, unsupported countries, and mocked AI failures. No real AI calls are made during testing.
+
 ---
 
-## Environment Variable Reference
+## Production Build
 
-### Backend (`backend/.env`)
+```bash
+cd frontend
+npm run build
+# Output in frontend/dist/
+```
+
+---
+
+## Environment Variables Reference
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `PORT` | No | `3001` | Port the Express server listens on |
-| `ALLOWED_ORIGINS` | No | `http://localhost:5173` | Comma-separated CORS allowed origins |
-| `AI_PROVIDER` | No | `openai` | `openai` or `openai-compatible` |
-| `AI_API_KEY` | Yes (for AI features) | — | Provider API key |
-| `AI_BASE_URL` | No | — | Override base URL for compatible providers |
+| `PORT` | No | `3001` | Backend port |
+| `ALLOWED_ORIGINS` | No | `http://localhost:5173` | CORS origins (comma-separated) |
+| `AI_PROVIDER` | No | `openai` | Provider type |
+| `AI_API_KEY` | Yes* | — | API key (*for AI features) |
+| `AI_BASE_URL` | No | OpenAI default | Override for compatible providers |
 | `AI_MODEL` | No | `gpt-4o-mini` | Model name |
-| `AI_MAX_TOKENS` | No | `1024` | Max tokens per AI response |
-| `RATE_LIMIT_MAX` | No | `20` | Max AI requests per IP per 15 minutes |
-
-### Frontend (`frontend/.env`)
-
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `VITE_API_BASE_URL` | No | `""` | Backend base URL (blank = Vite proxy in dev) |
+| `AI_MAX_TOKENS` | No | `2048` | Max tokens per response |
+| `RATE_LIMIT_MAX` | No | `20` | Max AI requests per IP per 15 min |
 
 ---
 
@@ -176,54 +207,50 @@ npm test
 
 ```
 exportlensai/
-├── .kiro/                    # Kiro IDE specs, steering, and hooks
+├── .kiro/
 │   ├── specs/exportlens/     # requirements.md, design.md, tasks.md
 │   ├── steering/             # architecture.md, coding-standards.md
 │   └── hooks/                # validate-on-save.json
 ├── backend/
 │   ├── src/
-│   │   ├── routes/           # health.js, static.js (+ feature routes in Stage 2)
-│   │   ├── services/         # aiService.js, promptBuilder.js (Stage 1)
-│   │   ├── data/             # staticData.js
-│   │   ├── middleware/       # errorHandler.js, inputValidator.js, rateLimiter.js
+│   │   ├── routes/           # health, static, product, market, checklist, outreach
+│   │   ├── services/         # aiService.js, promptBuilder.js
+│   │   ├── data/             # staticData.js (countries, categories, official links)
+│   │   ├── middleware/       # errorHandler, inputValidator, rateLimiter
 │   │   └── app.js
-│   ├── tests/                # Vitest test files
+│   ├── tests/                # Vitest + Supertest tests
 │   └── .env.example
 ├── frontend/
 │   ├── src/
-│   │   ├── pages/            # Home.jsx (+ feature pages in Stage 5)
-│   │   ├── components/       # layout/, ui/, forms/ (Stage 4)
+│   │   ├── pages/            # Home, ProductIntelligence, MarketAssistant, ExportChecklist, BuyerOutreach, Settings
+│   │   ├── components/       # layout (Sidebar, Header, AppLayout), ui (Button, Card...), forms
+│   │   ├── contexts/         # ThemeContext (dark/light mode)
+│   │   ├── hooks/            # useGenerate, useHealth
 │   │   ├── services/         # api.js
-│   │   ├── hooks/            # useGenerate.js (Stage 4)
 │   │   ├── App.jsx
-│   │   ├── main.jsx
 │   │   └── index.css         # Tailwind + design tokens
-│   ├── index.html
-│   └── vite.config.js
+│   └── vite.config.js        # React, Tailwind, dev proxy to :3001
 └── README.md
 ```
 
 ---
 
-## AI Provider Compatibility
+## Limitations (v1)
 
-The backend is designed to work with any OpenAI-compatible API:
+- No user authentication or saved history
+- No real-time tariff or trade data (all market research is AI-generated exploratory content)
+- Supported destination countries: 11 (expandable in `staticData.js`)
+- AI responses depend on the quality and availability of the configured provider
+- No offline mode
 
-| Provider | `AI_BASE_URL` | Notes |
-|---|---|---|
-| OpenAI | *(leave blank)* | Default |
-| Groq | `https://api.groq.com/openai/v1` | Fast inference, free tier available |
-| Together AI | `https://api.together.xyz/v1` | Wide model selection |
-| Ollama (local) | `http://localhost:11434/v1` | Fully offline, no key needed |
+## Future Improvements
 
-For Ollama set `AI_API_KEY=ollama` (non-empty placeholder) and choose a local model for `AI_MODEL`.
+- User accounts with saved product profiles and history
+- Integration with India's DGFT, APEDA, and EXIM Bank APIs
+- PDF export for checklists and product profiles
+- Multi-language support (Hindi, regional languages)
+- Real tariff lookup via WTO Tariff Analysis API
 
 ---
 
-## Hackathon
-
-This project was built for the **Kiroween 2026 Hackathon** using Kiro IDE's spec-driven development workflow.
-
-Specs: `.kiro/specs/exportlens/`  
-Steering: `.kiro/steering/`  
-Hooks: `.kiro/hooks/`
+*Kiroween 2026 Hackathon — Built with Kiro IDE spec-driven development*

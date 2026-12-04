@@ -1,20 +1,18 @@
-/**
- * Frontend API client.
- *
- * All requests go through the Vite dev proxy (/api → http://localhost:3001).
- * In production, VITE_API_BASE_URL should be set to the backend origin.
- *
- * Full endpoint implementations will be wired in Stage 5.
- */
-
 const BASE = import.meta.env.VITE_API_BASE_URL ?? '';
 
 async function request(path, options = {}) {
   const url = `${BASE}${path}`;
-  const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  });
+  let res;
+  try {
+    res = await fetch(url, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options,
+    });
+  } catch (networkErr) {
+    const err = new Error('Cannot reach the server. Make sure the backend is running on port 3001.');
+    err.code = 'NETWORK_ERROR';
+    throw err;
+  }
 
   const json = await res.json();
 
@@ -25,24 +23,23 @@ async function request(path, options = {}) {
     throw err;
   }
 
-  return json.data;
+  return json;
 }
 
 export const api = {
-  health: () => request('/api/health'),
-  countries: () => request('/api/static/countries'),
-  categories: () => request('/api/static/categories'),
+  health: () => request('/api/health').then((r) => r.data),
+  countries: () => request('/api/static/countries').then((r) => r.data),
+  categories: () => request('/api/static/categories').then((r) => r.data),
 
-  // Generation endpoints — implemented in Stage 5
-  describeProduct: (body) =>
-    request('/api/product/describe', { method: 'POST', body: JSON.stringify(body) }),
+  analyzeProduct: (body) =>
+    request('/api/product/analyze', { method: 'POST', body: JSON.stringify(body) }).then((r) => r.data),
 
-  marketBrief: (body) =>
-    request('/api/market/brief', { method: 'POST', body: JSON.stringify(body) }),
+  analyzeMarket: (body) =>
+    request('/api/market/analyze', { method: 'POST', body: JSON.stringify(body) }),
 
   generateChecklist: (body) =>
-    request('/api/checklist/generate', { method: 'POST', body: JSON.stringify(body) }),
+    request('/api/checklist/generate', { method: 'POST', body: JSON.stringify(body) }).then((r) => r.data),
 
-  generateEmail: (body) =>
-    request('/api/outreach/email', { method: 'POST', body: JSON.stringify(body) }),
+  generateOutreach: (body) =>
+    request('/api/outreach/generate', { method: 'POST', body: JSON.stringify(body) }).then((r) => r.data),
 };

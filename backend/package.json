@@ -21,6 +21,7 @@
     "joi": "^18.3.2"
   },
   "devDependencies": {
+    "supertest": "^7.3.2",
     "vitest": "^5.1.2"
   }
 }
